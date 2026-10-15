@@ -88,15 +88,15 @@ import { fetchChannelEmotes, tokenizeEmotes } from './emote_maps.js';
     const row = document.createElement('div');
     row.className = 'taf-vod-chat-msg';
 
-    const time = document.createElement('span');
-    time.className = 'taf-vod-chat-time';
-    time.textContent = fmtTime(node.contentOffsetSeconds);
-    row.appendChild(time);
-
-    // Name and message flow together as one continuous inline block so long
-    // messages wrap under the name (no dead space beside a short name).
+    // Everything — time, name, message — flows together as one continuous
+    // inline block so a long message wraps right where it ends.
     const body = document.createElement('div');
     body.className = 'taf-vod-chat-body';
+
+    const time = document.createElement('span');
+    time.className = 'taf-vod-chat-time';
+    time.textContent = fmtTime(node.contentOffsetSeconds) + ' ';
+    body.appendChild(time);
 
     const commenter = node.commenter || {};
     const name = document.createElement('span');

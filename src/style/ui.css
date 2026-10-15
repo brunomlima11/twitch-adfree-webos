@@ -368,30 +368,21 @@ body.with-chat-overlay main > aside > div > div > div:nth-of-type(3) {
 }
 
 .taf-vod-chat-msg {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
   padding: 3px 0;
   line-height: 1.35;
   overflow-wrap: break-word;
   word-wrap: break-word;
 }
 
-/* Timestamp column. align-items: baseline on the row keeps it on the first
- * line of the message even when the message wraps to several lines. */
+/* Timestamp, name and message all flow as one continuous inline run. */
+.taf-vod-chat-body {
+  color: #fff;
+}
+
 .taf-vod-chat-time {
-  flex: 0 0 auto;
   color: #8a8a92;
   font-size: 0.6em;
   font-variant-numeric: tabular-nums;
-}
-
-/* Name + message as one continuous inline block: the text wraps under the
- * name instead of being pinned beside it (no dead space). */
-.taf-vod-chat-body {
-  flex: 1 1 auto;
-  min-width: 0;
-  color: #fff;
 }
 
 .taf-vod-chat-user {
