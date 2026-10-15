@@ -317,3 +317,84 @@ body.with-chat-overlay main > aside > div > div > div:nth-of-type(3) {
   outline: 2px solid #b583ff;
   outline-offset: 2px;
 }
+
+/* #region VOD chat replay --- */
+.taf-vod-chat {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: 380px;
+  height: 100vh;
+  z-index: 500;
+  display: flex;
+  flex-direction: column;
+  background: rgba(0, 0, 0, 0.92);
+  border-left: 1px solid rgba(145, 71, 255, 0.35);
+  color: #fff;
+  font-size: 1.4rem;
+  box-sizing: border-box;
+}
+
+.taf-vod-chat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(145, 71, 255, 0.12);
+}
+
+.taf-vod-chat-title {
+  font-weight: 600;
+  color: #c097ff;
+}
+
+.taf-vod-chat-count {
+  color: #adadb8;
+  font-size: 1.2rem;
+}
+
+.taf-vod-chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 12px;
+}
+
+.taf-vod-chat-msg {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 3px 0;
+  line-height: 1.35;
+  word-wrap: break-word;
+}
+
+.taf-vod-chat-time {
+  flex: 0 0 auto;
+  color: #8a8a92;
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.taf-vod-chat-user {
+  flex: 0 0 auto;
+  font-weight: 600;
+}
+
+.taf-vod-chat-text {
+  flex: 1 1 auto;
+  color: #fff;
+}
+
+.taf-vod-chat-emote {
+  height: 1.9rem;
+  vertical-align: middle;
+  margin: 0 1px;
+}
+
+.taf-vod-chat-empty {
+  color: #adadb8;
+  text-align: center;
+  padding: 12px 0;
+}
+/* #endregion VOD chat replay */

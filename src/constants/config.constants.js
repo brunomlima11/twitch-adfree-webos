@@ -4,6 +4,7 @@ export const DISABLE_ANIMATIONS = 'disableAnimations';
 export const SHOW_CLAIM_POINTS_MESSAGE = 'showClaimPointsMessage';
 export const LOAD_EMOTES = 'loadEmotes';
 export const ENABLE_CHAT_OVERLAY = 'enableChatOverlay';
+export const ENABLE_VOD_CHAT = 'enableVodChat';
 export const CHAT_POSITION = 'chatPosition';
 export const CHAT_OVERLAY_WIDTH = 'chatOverlayWidth';
 export const CHAT_OVERLAY_HEIGHT = 'chatOverlayHeight';
@@ -50,6 +51,10 @@ export const configOptions = {
   [ENABLE_CHAT_OVERLAY]: {
     default: true,
     desc: 'Display chat as a transparent overlay on top of the video'
+  },
+  [ENABLE_VOD_CHAT]: {
+    default: true,
+    desc: 'Replay the past broadcast (VOD) chat history, synced to the video'
   },
   [CHAT_POSITION]: {
     default: 'Bottom Right',
