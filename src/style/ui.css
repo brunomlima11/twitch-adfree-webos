@@ -361,26 +361,6 @@ body.with-chat-overlay main > aside > div > div > div:nth-of-type(3) {
   top: auto;
 }
 
-.taf-vod-chat-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 14px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(145, 71, 255, 0.12);
-  text-shadow: 1px 1px 2px #000;
-}
-
-.taf-vod-chat-title {
-  font-weight: 600;
-  color: #c097ff;
-}
-
-.taf-vod-chat-count {
-  color: #adadb8;
-  font-size: 0.6em;
-}
-
 .taf-vod-chat-messages {
   flex: 1;
   overflow-y: auto;
@@ -389,13 +369,16 @@ body.with-chat-overlay main > aside > div > div > div:nth-of-type(3) {
 
 .taf-vod-chat-msg {
   display: flex;
-  align-items: flex-start;
+  align-items: baseline;
   gap: 8px;
   padding: 3px 0;
   line-height: 1.35;
+  overflow-wrap: break-word;
   word-wrap: break-word;
 }
 
+/* Timestamp column. align-items: baseline on the row keeps it on the first
+ * line of the message even when the message wraps to several lines. */
 .taf-vod-chat-time {
   flex: 0 0 auto;
   color: #8a8a92;
@@ -403,14 +386,16 @@ body.with-chat-overlay main > aside > div > div > div:nth-of-type(3) {
   font-variant-numeric: tabular-nums;
 }
 
-.taf-vod-chat-user {
-  flex: 0 0 auto;
-  font-weight: 600;
+/* Name + message as one continuous inline block: the text wraps under the
+ * name instead of being pinned beside it (no dead space). */
+.taf-vod-chat-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: #fff;
 }
 
-.taf-vod-chat-text {
-  flex: 1 1 auto;
-  color: #fff;
+.taf-vod-chat-user {
+  font-weight: 600;
 }
 
 .taf-vod-chat-emote {

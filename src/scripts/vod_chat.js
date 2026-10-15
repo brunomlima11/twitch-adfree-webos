@@ -50,7 +50,6 @@ import { fetchChannelEmotes, tokenizeEmotes } from './emote_maps.js';
   let state = null; // per-video fetch/render state (see resetState)
   let panel = null;
   let messagesEl = null;
-  let counterEl = null;
   let pollTimer = null;
 
   resetState();
@@ -94,6 +93,11 @@ import { fetchChannelEmotes, tokenizeEmotes } from './emote_maps.js';
     time.textContent = fmtTime(node.contentOffsetSeconds);
     row.appendChild(time);
 
+    // Name and message flow together as one continuous inline block so long
+    // messages wrap under the name (no dead space beside a short name).
+    const body = document.createElement('div');
+    body.className = 'taf-vod-chat-body';
+
     const commenter = node.commenter || {};
     const name = document.createElement('span');
     name.className = 'taf-vod-chat-user';
@@ -102,10 +106,7 @@ import { fetchChannelEmotes, tokenizeEmotes } from './emote_maps.js';
     if (color && /^#[0-9a-f]{6}$/i.test(color)) {
       name.style.color = color;
     }
-    row.appendChild(name);
-
-    const text = document.createElement('span');
-    text.className = 'taf-vod-chat-text';
+    body.appendChild(name);
 
     // Twitch-registered emotes come from the GQL fragment's emoteID (numeric
     // ids only). Anything left as text is then scanned for 7TV/BTTV codes.
@@ -121,7 +122,7 @@ import { fetchChannelEmotes, tokenizeEmotes } from './emote_maps.js';
         img.onerror = () => {
           img.remove();
         };
-        text.appendChild(img);
+        body.appendChild(img);
       }
       plainBits.push(frag.text || '');
     });
@@ -137,13 +138,13 @@ import { fetchChannelEmotes, tokenizeEmotes } from './emote_maps.js';
         img.onerror = () => {
           img.remove();
         };
-        text.appendChild(img);
+        body.appendChild(img);
       } else if (seg.value) {
-        text.appendChild(document.createTextNode(seg.value));
+        body.appendChild(document.createTextNode(seg.value));
       }
     }
 
-    row.appendChild(text);
+    row.appendChild(body);
     return row;
   }
 
@@ -152,21 +153,9 @@ import { fetchChannelEmotes, tokenizeEmotes } from './emote_maps.js';
     panel = document.createElement('div');
     panel.className = 'taf-vod-chat';
 
-    const header = document.createElement('div');
-    header.className = 'taf-vod-chat-header';
-    const title = document.createElement('span');
-    title.className = 'taf-vod-chat-title';
-    title.textContent = 'VOD Chat Replay';
-    counterEl = document.createElement('span');
-    counterEl.className = 'taf-vod-chat-count';
-    counterEl.textContent = '0';
-    header.appendChild(title);
-    header.appendChild(counterEl);
-
     messagesEl = document.createElement('div');
     messagesEl.className = 'taf-vod-chat-messages';
 
-    panel.appendChild(header);
     panel.appendChild(messagesEl);
     document.body.appendChild(panel);
     applyOverlayStyle();
@@ -178,7 +167,6 @@ import { fetchChannelEmotes, tokenizeEmotes } from './emote_maps.js';
     }
     panel = null;
     messagesEl = null;
-    counterEl = null;
   }
 
   function findVideo() {
@@ -306,9 +294,6 @@ import { fetchChannelEmotes, tokenizeEmotes } from './emote_maps.js';
       for (const n of visible) {
         messagesEl.appendChild(buildMessageNode(n));
       }
-    }
-    if (counterEl) {
-      counterEl.textContent = String(visible.length);
     }
     messagesEl.scrollTop = messagesEl.scrollHeight;
   }
