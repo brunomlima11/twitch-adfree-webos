@@ -318,21 +318,47 @@ body.with-chat-overlay main > aside > div > div > div:nth-of-type(3) {
   outline-offset: 2px;
 }
 
-/* #region VOD chat replay --- */
+/* #region VOD chat replay ---
+ * Styled to mirror the live chat overlay (body.with-chat-overlay main > aside):
+ * same --taf-chat-* variables for width / height / font-size / transparency,
+ * same text-shadow and white text, and the same position classes (chat-left /
+ * chat-top / chat-bottom) — except those are applied to the panel itself here
+ * rather than to <body>, so it never clashes with the live overlay.
+ * ------------------------------------------------------------- */
 .taf-vod-chat {
   position: fixed;
   top: 0;
+  bottom: 0;
   right: 0;
-  width: 380px;
-  height: 100vh;
+  width: calc(var(--taf-chat-width, 380) * 1px);
+  height: calc(var(--taf-chat-height, 100) * 1vh);
   z-index: 500;
   display: flex;
   flex-direction: column;
-  background: rgba(0, 0, 0, 0.92);
-  border-left: 1px solid rgba(145, 71, 255, 0.35);
+  background-color: rgba(0, 0, 0, var(--taf-chat-transparency, 0.5));
+  border-left: 1px solid rgba(145, 71, 255, 0.25);
+  box-shadow: -2px 0 10px rgba(0, 0, 0, 0.5);
   color: #fff;
-  font-size: 1.4rem;
+  text-shadow: 1px 1px 2px #000;
+  font-size: calc(var(--taf-chat-font-size, 25) * 1px);
   box-sizing: border-box;
+}
+
+/* Position variants (mirrors the live overlay's chat-left/top/bottom). */
+.taf-vod-chat.chat-left {
+  right: auto;
+  left: 0;
+  border-left: none;
+  border-right: 1px solid rgba(145, 71, 255, 0.25);
+  box-shadow: 2px 0 10px rgba(0, 0, 0, 0.5);
+}
+.taf-vod-chat.chat-top {
+  top: 0;
+  bottom: auto;
+}
+.taf-vod-chat.chat-bottom {
+  bottom: 0;
+  top: auto;
 }
 
 .taf-vod-chat-header {
@@ -342,6 +368,7 @@ body.with-chat-overlay main > aside > div > div > div:nth-of-type(3) {
   padding: 10px 14px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(145, 71, 255, 0.12);
+  text-shadow: 1px 1px 2px #000;
 }
 
 .taf-vod-chat-title {
@@ -351,7 +378,7 @@ body.with-chat-overlay main > aside > div > div > div:nth-of-type(3) {
 
 .taf-vod-chat-count {
   color: #adadb8;
-  font-size: 1.2rem;
+  font-size: 0.6em;
 }
 
 .taf-vod-chat-messages {
@@ -372,7 +399,7 @@ body.with-chat-overlay main > aside > div > div > div:nth-of-type(3) {
 .taf-vod-chat-time {
   flex: 0 0 auto;
   color: #8a8a92;
-  font-size: 1.1rem;
+  font-size: 0.6em;
   font-variant-numeric: tabular-nums;
 }
 
@@ -387,7 +414,7 @@ body.with-chat-overlay main > aside > div > div > div:nth-of-type(3) {
 }
 
 .taf-vod-chat-emote {
-  height: 1.9rem;
+  height: 1.4em;
   vertical-align: middle;
   margin: 0 1px;
 }

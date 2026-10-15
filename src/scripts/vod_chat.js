@@ -1,10 +1,20 @@
 import { configRead, configAddChangeListener } from '../config.js';
-import { ENABLE_VOD_CHAT } from '../constants/config.constants.js';
+import {
+  ENABLE_VOD_CHAT,
+  ENABLE_CHAT_OVERLAY,
+  CHAT_POSITION,
+  CHAT_OVERLAY_WIDTH,
+  CHAT_OVERLAY_HEIGHT,
+  CHAT_OVERLAY_FONT_SIZE,
+  CHAT_OVERLAY_TRANSPARENCY,
+  configOptions
+} from '../constants/config.constants.js';
 import {
   twitchGraphQLEndpoint,
   tvClientId,
   contentTypeJson
 } from '../constants/requests.constants.js';
+import { fetchChannelEmotes, tokenizeEmotes } from './emote_maps.js';
 
 /**
  * VOD (past broadcast) chat replay.
@@ -15,7 +25,13 @@ import {
  * re-implements it: it reads the broadcast's video.currentTime and pulls the
  * matching chat messages from Twitch's public GQL endpoint
  * (VideoCommentsByOffsetOrCursor, the same op the web player uses for replay)
- * and renders them into its own synced panel.
+ * and renders them into a panel that reuses the SAME styling and layout as the
+ * live-chat overlay (body.with-chat-overlay + the --taf-chat-* CSS variables),
+ * so a VOD chat looks and behaves like the one you see during a live stream.
+ *
+ * Emotes: the GQL response exposes video.creator.id, which we feed to the
+ * shared 7TV + BTTV emote loader (emote_maps.js) — the same source emotes.js
+ * uses for live chat — so third-party emotes render in VOD chat too.
  */
 (function () {
   const VOD_ROUTE = /^\/videos\/(\d+)/;
@@ -28,6 +44,9 @@ import {
 
   let videoEl = null;
   let currentVideoId = null;
+  let channelEmoteMap = new Map(); // third-party emote code -> url
+  let emotesLoadedFor = null; // channelId we've loaded emotes for
+  let emoteLoadInFlight = false;
   let state = null; // per-video fetch/render state (see resetState)
   let panel = null;
   let messagesEl = null;
@@ -57,7 +76,7 @@ import {
     return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
   }
 
-  function emoteImg(emoteID) {
+  function twitchEmoteUrl(emoteID) {
     // Only numeric emote IDs resolve on the static CDN; anything else falls
     // back to the literal emote code in the text.
     if (!/^\d+$/.test(String(emoteID))) {
@@ -87,9 +106,13 @@ import {
 
     const text = document.createElement('span');
     text.className = 'taf-vod-chat-text';
+
+    // Twitch-registered emotes come from the GQL fragment's emoteID (numeric
+    // ids only). Anything left as text is then scanned for 7TV/BTTV codes.
     const fragments = (node.message && node.message.fragments) || [];
+    const plainBits = [];
     fragments.forEach((frag) => {
-      const url = frag.emote ? emoteImg(frag.emote.emoteID, frag.text) : null;
+      const url = frag.emote ? twitchEmoteUrl(frag.emote.emoteID) : null;
       if (url) {
         const img = document.createElement('img');
         img.src = url;
@@ -100,10 +123,27 @@ import {
         };
         text.appendChild(img);
       }
-      text.appendChild(document.createTextNode(frag.text || ''));
+      plainBits.push(frag.text || '');
     });
-    row.appendChild(text);
 
+    // Render the remaining text with 7TV/BTTV emote substitution.
+    const segments = tokenizeEmotes(plainBits.join(''), channelEmoteMap);
+    for (const seg of segments) {
+      if (seg.type === 'emote') {
+        const img = document.createElement('img');
+        img.src = seg.value;
+        img.alt = seg.code;
+        img.className = 'taf-vod-chat-emote';
+        img.onerror = () => {
+          img.remove();
+        };
+        text.appendChild(img);
+      } else if (seg.value) {
+        text.appendChild(document.createTextNode(seg.value));
+      }
+    }
+
+    row.appendChild(text);
     return row;
   }
 
@@ -129,6 +169,7 @@ import {
     panel.appendChild(header);
     panel.appendChild(messagesEl);
     document.body.appendChild(panel);
+    applyOverlayStyle();
   }
 
   function destroyPanel() {
@@ -170,14 +211,42 @@ import {
       throw new Error('VOD chat: HTTP ' + res.status);
     }
     const data = await res.json();
-    const comments = data && data.data && data.data.video && data.data.video.comments;
-    if (!comments) {
-      return { edges: [], hasNextPage: false };
+    const video = data && data.data && data.data.video;
+    if (!video) {
+      return { edges: [], hasNextPage: false, creatorId: null };
     }
+    const comments = video.comments;
     return {
-      edges: comments.edges || [],
-      hasNextPage: !!(comments.pageInfo && comments.pageInfo.hasNextPage)
+      edges: (comments && comments.edges) || [],
+      hasNextPage: !!(comments && comments.pageInfo && comments.pageInfo.hasNextPage),
+      creatorId: video.creator && video.creator.id
     };
+  }
+
+  async function ensureChannelEmotes(creatorId) {
+    if (!creatorId || creatorId === emotesLoadedFor || emoteLoadInFlight) {
+      return;
+    }
+    emoteLoadInFlight = true;
+    const forVideo = currentVideoId;
+    try {
+      const map = await fetchChannelEmotes(creatorId);
+      // A different VOD may have been opened while the fetch was in flight;
+      // only apply the map if it still matches the video we started for.
+      if (currentVideoId !== forVideo) {
+        return;
+      }
+      channelEmoteMap = map;
+      emotesLoadedFor = creatorId;
+      // Emotes may have arrived after the first paint; force a re-render.
+      if (panel) {
+        state.renderKey = undefined;
+      }
+    } catch (err) {
+      console.warn('VOD chat: emote load error', err);
+    } finally {
+      emoteLoadInFlight = false;
+    }
   }
 
   function appendFetched(edges) {
@@ -267,6 +336,9 @@ import {
 
     const added = appendFetched(page.edges);
     state.hasNextPage = page.hasNextPage;
+    if (page.creatorId) {
+      ensureChannelEmotes(page.creatorId);
+    }
     if (added) {
       await fetchAhead(now, depth + 1);
     }
@@ -285,6 +357,8 @@ import {
     if (m[1] !== currentVideoId) {
       currentVideoId = m[1];
       resetState();
+      channelEmoteMap = new Map();
+      emotesLoadedFor = null;
       if (!panel) createPanel();
     }
 
@@ -339,6 +413,58 @@ import {
     }
   }
 
+  /**
+   * Mirror the live chat overlay's look and layout onto our panel.
+   *
+   * The live overlay styles the native Twitch aside via body.with-chat-overlay
+   * + the --taf-chat-* variables (set by ui.js from config, only while the live
+   * overlay is on). For the VOD panel we set those same variables on <body>
+   * (so the CSS can read them) and apply the position class directly to the
+   * panel element — NOT to body — so we never fight ui.js for the shared
+   * chat-left/top/bottom body classes.
+   */
+  function applyOverlayStyle() {
+    const widthPx = Number(configRead(CHAT_OVERLAY_WIDTH));
+    const heightVh = Number(configRead(CHAT_OVERLAY_HEIGHT));
+    const fontPx = Number(configRead(CHAT_OVERLAY_FONT_SIZE));
+    const transparency = Number(configRead(CHAT_OVERLAY_TRANSPARENCY));
+
+    if (!Number.isNaN(widthPx)) {
+      document.body.style.setProperty('--taf-chat-width', String(widthPx));
+    }
+    if (!Number.isNaN(heightVh)) {
+      document.body.style.setProperty('--taf-chat-height', String(heightVh));
+    }
+    if (!Number.isNaN(fontPx)) {
+      document.body.style.setProperty('--taf-chat-font-size', String(fontPx));
+    }
+    if (!Number.isNaN(transparency)) {
+      document.body.style.setProperty(
+        '--taf-chat-transparency',
+        String(transparency / 100)
+      );
+    }
+
+    // Position classes (same mapping as ui.js applyChatPosition), applied to
+    // the panel itself.
+    if (!panel) return;
+    panel.classList.remove('chat-left', 'chat-top', 'chat-bottom');
+    const options = (configOptions[CHAT_POSITION] && configOptions[CHAT_POSITION].options) || [];
+    const posIndex = options.indexOf(String(configRead(CHAT_POSITION)));
+    const verticals = ['top', 'top', 'bottom', 'bottom'];
+    const horizontals = ['left', 'right', 'left', 'right'];
+    const vertical = verticals[posIndex] || 'bottom';
+    const horizontal = horizontals[posIndex] || 'right';
+    if (horizontal === 'left') panel.classList.add('chat-left');
+    panel.classList.add(vertical === 'top' ? 'chat-top' : 'chat-bottom');
+  }
+
+  function onOverlayConfigChange() {
+    if (panel) {
+      applyOverlayStyle();
+    }
+  }
+
   function onVodRouteChange() {
     const m = location.pathname.match(VOD_ROUTE);
     const enabled = configRead(ENABLE_VOD_CHAT);
@@ -348,12 +474,26 @@ import {
       stopPolling();
       destroyPanel();
       currentVideoId = null;
+      channelEmoteMap = new Map();
+      emotesLoadedFor = null;
       resetState();
     }
   }
 
   function init() {
     configAddChangeListener(ENABLE_VOD_CHAT, onVodRouteChange);
+    // Live-overlay sizing/position config changes should restyle the panel.
+    const overlayKeys = [
+      CHAT_POSITION,
+      CHAT_OVERLAY_WIDTH,
+      CHAT_OVERLAY_HEIGHT,
+      CHAT_OVERLAY_FONT_SIZE,
+      CHAT_OVERLAY_TRANSPARENCY,
+      ENABLE_CHAT_OVERLAY
+    ];
+    overlayKeys.forEach((k) => {
+      configAddChangeListener(k, onOverlayConfigChange);
+    });
     // Route changes within the SPA (client-side navigation) don't reload the
     // page, so poll the path too.
     setInterval(onVodRouteChange, 500);
