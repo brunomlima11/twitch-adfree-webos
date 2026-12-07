@@ -249,3 +249,7 @@ pnpm run build && pnpm run package && pnpm run deploy && pnpm run launch
 ### VOD seek fix (1.6.11)
 
 `src/scripts/vod_seek_fix.js`. Twitch's TV `ScrubControlsRoot` keeps the pending scrub target in a ref and clears it only in `useEffect(() => { ref.current && isPlaying && clear() }, [isPlaying])`. A target of `0` is falsy and is never cleared, so after rewinding to 0:00 the playhead freezes and every later Left/Right press starts from the stale target instead of the real position (forward can jump back, rewind can jump forward). Scrubbing always pauses the player, so the script clears any target still set after the player has been playing for 1.2 s (resets the ref and notifies the playhead subscribers). It finds the ref through the React fiber of the seek bar `input[type=range]`.
+
+### Consistent seek steps + auto-play (1.6.12)
+
+Same script. Twitch's scrub accelerates on every press that comes less than 300 ms after the previous one (10 s, 14 s, 28 s, 51 s, 83 s… up to 5% of the VOD), so single presses jump by different amounts. The script subscribes to the scrub target and, when a change comes from Left/Right/Rewind/FastForward, replaces it: a single press always moves **15 s**; holding the key moves at 60 s per second, doubling every second, capped at max(600 s/s, VOD length/20 per second). After **1 s** without input (no key held, no pointer pressed) it calls Twitch's own `scrubCommit` (seek + play), so OK is no longer needed. Constants are at the top of the second section of `vod_seek_fix.js`.
