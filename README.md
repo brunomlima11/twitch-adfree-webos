@@ -245,3 +245,7 @@ The following one-liner is convenient for debugging because it chains together a
 ```sh
 pnpm run build && pnpm run package && pnpm run deploy && pnpm run launch
 ```
+
+### VOD seek fix (1.6.11)
+
+`src/scripts/vod_seek_fix.js`. Twitch's TV `ScrubControlsRoot` keeps the pending scrub target in a ref and clears it only in `useEffect(() => { ref.current && isPlaying && clear() }, [isPlaying])`. A target of `0` is falsy and is never cleared, so after rewinding to 0:00 the playhead freezes and every later Left/Right press starts from the stale target instead of the real position (forward can jump back, rewind can jump forward). Scrubbing always pauses the player, so the script clears any target still set after the player has been playing for 1.2 s (resets the ref and notifies the playhead subscribers). It finds the ref through the React fiber of the seek bar `input[type=range]`.
