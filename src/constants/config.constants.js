@@ -11,12 +11,17 @@ export const CHAT_OVERLAY_HEIGHT = 'chatOverlayHeight';
 export const CHAT_OVERLAY_FONT_SIZE = 'chatOverlayFontSize';
 export const CHAT_OVERLAY_TRANSPARENCY = 'chatOverlayTransparency';
 export const ENABLE_LOW_LATENCY = 'enableLowLatency';
+export const LIVE_LOW_LATENCY = 'liveLowLatency';
 export const START_TAB = 'startTab';
 export const USE_CUSTOM_PROXY = 'useCustomProxy';
 export const CUSTOM_PROXY_URL = 'customProxyUrl';
 export const ACTION_RESET_CONFIG = 'actionResetConfig';
 
 export const configOptions = {
+  [LIVE_LOW_LATENCY]: {
+    default: true,
+    desc: 'Keep live streams close to real time (prefetch segments, trim extra buffer)'
+  },
   [ENABLE_LOW_LATENCY]: {
     default: false,
     desc: 'Enable low latency mode (experimental)'

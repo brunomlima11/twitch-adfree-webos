@@ -253,3 +253,10 @@ pnpm run build && pnpm run package && pnpm run deploy && pnpm run launch
 ### Consistent seek steps + auto-play (1.6.12)
 
 Same script. Twitch's scrub accelerates on every press that comes less than 300 ms after the previous one (10 s, 14 s, 28 s, 51 s, 83 s… up to 5% of the VOD), so single presses jump by different amounts. The script subscribes to the scrub target and, when a change comes from Left/Right/Rewind/FastForward, replaces it: a single press always moves **15 s**; holding the key moves at 60 s per second, doubling every second, capped at max(600 s/s, VOD length/20 per second). After **1 s** without input (no key held, no pointer pressed) it calls Twitch's own `scrubCommit` (seek + play), so OK is no longer needed. Constants are at the top of the second section of `vod_seek_fix.js`.
+
+### Live low latency (1.6.13)
+
+`src/scripts/live_latency.js`, setting **liveLowLatency** (on by default). The TV build plays live with hls.js, does not request `fast_bread=true` from usher (no `#EXT-X-TWITCH-PREFETCH` segments) and runs hls.js with `lowLatencyMode: false`, so it never catches up; the LG decoder also ignores `playbackRate`. Measured on the C1: 7.9 s behind the segment timestamps.
+
+1. XHR hook: adds `fast_bread=true` to the usher request and turns PREFETCH lines into normal segments, so hls.js fetches each segment while it is produced (7.9 s → 4.6 s).
+2. Buffer trim: if the smallest buffer over the last 6 s is more than 1 s above a 1.5 s safety margin, jump forward inside the buffer by the excess (each seek freezes the LG decoder ~0.6 s, so smaller jumps are skipped). Stalls not caused by our own jump raise the margin by 0.5 s (max 4 s). Settles after 2–3 jumps at ~3.7 s and stays there.
