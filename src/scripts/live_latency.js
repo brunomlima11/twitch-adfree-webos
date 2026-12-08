@@ -11,9 +11,11 @@ import { LIVE_LOW_LATENCY } from '../constants/config.constants.js';
 //     falling behind (and the LG decoder ignores playbackRate anyway).
 // Measured on the C1: ~7.9 s behind the segment timestamps.
 //
-// 1. XHR hook: add fast_bread=true to the usher request and turn the
-//    PREFETCH lines into normal segments, so hls.js downloads each segment
-//    while it is being produced (~4.6 s).
+// 1. XHR hook: add fast_bread=true to the usher request and strip Twitch's
+//    PREFETCH hints. hls.js on this old LG build cannot safely use them as
+//    regular fragments: the hint URL is not the final segment URL, so turning
+//    it into an EXTINF fragment causes a media-sequence mismatch on refresh or
+//    quality switch. The completed segments are still 2 s with fast_bread.
 // 2. Buffer trim: the player keeps 3-5 s of buffer it never uses. When the
 //    smallest buffer seen over the last WINDOW_MS is above the safety margin,
 //    jump forward inside the buffer by the excess. Each stall raises the
@@ -36,7 +38,7 @@ const SAFETY_MAX_S = 4;
 function enabled() {
   try {
     return !!configRead(LIVE_LOW_LATENCY);
-  } catch (err) {
+  } catch {
     return false;
   }
 }
@@ -45,17 +47,14 @@ function enabled() {
 
 function rewritePlaylist(text) {
   if (text.indexOf(PREFETCH) === -1) return text;
-  let duration = '2.000';
-  const out = [];
-  for (const line of text.split('\n')) {
-    if (line.startsWith('#EXTINF:')) duration = line.slice(8).split(',')[0];
-    if (line.startsWith(PREFETCH)) {
-      out.push('#EXTINF:' + duration + ',live', line.slice(PREFETCH.length));
-    } else {
-      out.push(line);
-    }
-  }
-  return out.join('\n');
+  // A Twitch PREFETCH URL is a temporary partial-object URL. It is usually
+  // different from the final URL for the same media sequence. Feeding it to
+  // hls.js as a normal fragment makes the next playlist report
+  // `media sequence mismatch` (especially during an ABR level switch).
+  return text
+    .split('\n')
+    .filter((line) => !line.startsWith(PREFETCH))
+    .join('\n');
 }
 
 (function hookXhr() {
