@@ -1,3 +1,4 @@
+import './scripts/sw_fix.js';
 import './scripts/live_latency.js';
 import './scripts/ui.js';
 import './scripts/twitch_no_sub.js';
@@ -9,3 +10,4 @@ import './scripts/low_latency.js';
 import './scripts/start_tab.js';
 import './scripts/favorites.js';
 import './scripts/vod_seek_fix.js';
+import './scripts/vod_resume_fix.js';
